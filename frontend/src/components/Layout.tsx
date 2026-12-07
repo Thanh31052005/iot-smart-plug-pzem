@@ -60,7 +60,6 @@ export function Layout() {
           </div>
           <div>
             <p className="text-sm font-bold text-slate-900">Smart Plug IoT</p>
-            <p className="text-[11px] text-slate-500">SMART_PLUG_001</p>
           </div>
         </div>
         {navContent}

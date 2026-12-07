@@ -17,18 +17,23 @@ import {
   getVnTodayIso,
 } from "../utils/format";
 
-const EVENT_TYPES = [
-  "",
-  "RELAY_ON",
-  "RELAY_OFF",
-  "WIFI_CONNECTED",
-  "WIFI_DISCONNECTED",
-  "PZEM_ERROR",
-  "PZEM_RECOVERED",
-  "SESSION_STARTED",
-  "SESSION_ENDED",
-  "OUTSIDE_SCHEDULE",
-];
+const EVENT_TYPE_LABELS: Record<string, string> = {
+  RELAY_ON: "Ổ cắm đã bật",
+  RELAY_OFF: "Ổ cắm đã tắt",
+  WIFI_CONNECTED: "Đã kết nối mạng",
+  WIFI_DISCONNECTED: "Mất kết nối mạng",
+  PZEM_ERROR: "Cảm biến đo điện gặp lỗi",
+  PZEM_RECOVERED: "Cảm biến đo điện hoạt động lại",
+  SESSION_STARTED: "Bắt đầu phiên sử dụng",
+  SESSION_ENDED: "Kết thúc phiên sử dụng",
+  OUTSIDE_SCHEDULE: "Hoạt động ngoài lịch đã cài đặt",
+};
+
+const EVENT_TYPES = Object.entries(EVENT_TYPE_LABELS);
+
+function getEventDescription(eventType: string) {
+  return EVENT_TYPE_LABELS[eventType] ?? "Sự kiện thiết bị";
+}
 
 export function DeviceHistoryPage() {
   const todayIso = getVnTodayIso();
@@ -128,9 +133,10 @@ export function DeviceHistoryPage() {
             }}
             className="mt-1 rounded-lg border border-slate-300 px-3 py-1.5 text-sm"
           >
-            {EVENT_TYPES.map((t) => (
-              <option key={t || "ALL"} value={t}>
-                {t || "Tất cả sự kiện"}
+            <option value="">Tất cả sự kiện</option>
+            {EVENT_TYPES.map(([code, label]) => (
+              <option key={code} value={code}>
+                {label}
               </option>
             ))}
           </select>
@@ -145,21 +151,21 @@ export function DeviceHistoryPage() {
           {/* Current Hardware States */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="rounded-xl border border-slate-200 bg-white p-4">
-              <p className="text-xs text-slate-500">Trạng thái Relay</p>
+              <p className="text-xs text-slate-500">Trạng thái rơ-le</p>
               <p className="mt-1 text-sm font-bold text-slate-900">
-                {overview.relay_status ? "BẬT (ON)" : "TẮT (OFF)"}
+                {overview.relay_status ? "Đang bật" : "Đang tắt"}
               </p>
             </div>
             <div className="rounded-xl border border-slate-200 bg-white p-4">
               <p className="text-xs text-slate-500">Trạng thái Wi-Fi</p>
               <p className="mt-1 text-sm font-bold text-slate-900">
-                {overview.wifi_status ? "ĐÃ KẾT NỐI" : "MẤT KẾT NỐI"}
+                {overview.wifi_status ? "Đã kết nối" : "Mất kết nối"}
               </p>
             </div>
             <div className="rounded-xl border border-slate-200 bg-white p-4">
-              <p className="text-xs text-slate-500">Trạng thái PZEM</p>
+              <p className="text-xs text-slate-500">Cảm biến đo điện</p>
               <p className="mt-1 text-sm font-bold text-slate-900">
-                {overview.pzem_status ? "BÌNH THƯỜNG" : "LỖI / OFFLINE"}
+                {overview.pzem_status ? "Hoạt động bình thường" : "Đang gặp sự cố"}
               </p>
             </div>
           </div>
@@ -167,8 +173,9 @@ export function DeviceHistoryPage() {
           {/* Power Readings Table */}
           <div className="rounded-xl border border-slate-200 bg-white p-5">
             <h3 className="mb-3 text-sm font-semibold text-slate-800">
-              Lịch sử dữ liệu đo điện ({readings.length} bản ghi)
+              Lịch sử dữ liệu đo điện
             </h3>
+            <p className="mb-3 text-xs text-slate-500">Số bản ghi: {readings.length}</p>
             {pagedReadings.length === 0 ? (
               <EmptyState title="Không có dữ liệu đo điện" />
             ) : (
@@ -178,10 +185,10 @@ export function DeviceHistoryPage() {
                     <thead className="border-b border-slate-200 text-slate-500">
                       <tr>
                         <th className="py-2 pr-4">Thời gian</th>
-                        <th className="py-2 pr-4">Điện áp (V)</th>
-                        <th className="py-2 pr-4">Dòng điện (A)</th>
-                        <th className="py-2 pr-4">Công suất (W)</th>
-                        <th className="py-2">Chỉ số điện (kWh)</th>
+                        <th className="py-2 pr-4">Điện áp, V</th>
+                        <th className="py-2 pr-4">Dòng điện, A</th>
+                        <th className="py-2 pr-4">Công suất, W</th>
+                        <th className="py-2">Điện năng, kWh</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -209,8 +216,9 @@ export function DeviceHistoryPage() {
           {/* Events Table */}
           <div className="rounded-xl border border-slate-200 bg-white p-5">
             <h3 className="mb-3 text-sm font-semibold text-slate-800">
-              Sự kiện hoạt động ({eventsData?.total ?? 0} bản ghi)
+              Sự kiện hoạt động
             </h3>
+            <p className="mb-3 text-xs text-slate-500">Số bản ghi: {eventsData?.total ?? 0}</p>
             {!eventsData || eventsData.items.length === 0 ? (
               <EmptyState title="Không có sự kiện nào" />
             ) : (
@@ -232,10 +240,12 @@ export function DeviceHistoryPage() {
                           </td>
                           <td className="py-2 pr-4">
                             <span className="rounded bg-slate-100 px-2 py-0.5 font-semibold text-slate-700">
-                              {ev.event_type}
+                              {EVENT_TYPE_LABELS[ev.event_type] ?? "Sự kiện thiết bị"}
                             </span>
                           </td>
-                          <td className="py-2 text-slate-600">{ev.description || "—"}</td>
+                          <td className="py-2 text-slate-600">
+                            {getEventDescription(ev.event_type)}
+                          </td>
                         </tr>
                       ))}
                     </tbody>
